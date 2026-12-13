@@ -14,6 +14,12 @@ psql -f supabase/tests/stub_supabase.sql -f supabase/migrations/20261213190000_i
 psql -f supabase/tests/rls_test.sql   # stampa "TUTTI I CONTROLLI RLS SUPERATI"
 ```
 
-## Applicarlo al progetto Supabase
-Dalla dashboard: SQL Editor → incolla il file della migrazione → Run.
-Oppure con la CLI: `supabase link --project-ref <ref>` e poi `supabase db push`.
+## Attivazione sul progetto Supabase (una volta sola)
+1. **SQL Editor** → incolla ed esegui, in ordine, `migrations/20261213190000_init.sql` e `migrations/20261213193000_catalog_upsert.sql`.
+   In alternativa con la CLI: `supabase link --project-ref <ref>` e poi `supabase db push`.
+2. **Authentication → URL Configuration**: Site URL = `https://carta-vini-three.vercel.app`;
+   in Redirect URLs aggiungi anche `http://localhost:3000` per lo sviluppo.
+3. **Authentication → Sign In / Providers → Email**: attivo (è il default).
+
+La chiave publishable e l'URL del progetto sono in `src/lib/supabase.ts` (si possono sovrascrivere con
+`NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). Non mettere mai nel codice la service role key.

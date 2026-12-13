@@ -71,7 +71,7 @@ export function WineList() {
           );
         })}
 
-        <p className="mt-10 text-center text-xs text-muted">Prezzi in euro, IVA inclusa.</p>
+        <p className="mt-10 text-center text-xs text-muted">Anteprima con i prezzi calcolati: i clienti vedono solo quelli pubblicati.</p>
         <div className="no-print mt-6 flex justify-center gap-4 text-sm">
           <Link href="/personalizza" className="font-semibold" style={{ color: t.accent }}>
             ‹ Torna alla gestione

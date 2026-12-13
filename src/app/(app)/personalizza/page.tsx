@@ -10,20 +10,21 @@ import type { ListTheme } from "@/lib/types";
 const SWATCHES = ["#7a1f2b", "#1f3a5f", "#2f4f3a", "#3b3b3b", "#8a5a1e"];
 
 export default function ThemePage() {
-  const { state, ready, update } = useStore();
+  const { state, ready, setTheme, tenant } = useStore();
   const [qr, setQr] = useState<string | null>(null);
   const [url, setUrl] = useState("");
 
   useEffect(() => {
-    const u = `${window.location.origin}/carta`;
+    if (!tenant) return;
+    const u = `${window.location.origin}/c/${tenant.slug}`;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- l'URL è noto solo nel browser
     setUrl(u);
     QRCode.toDataURL(u, { margin: 1, width: 480, color: { dark: state.theme.accent } }).then(setQr);
-  }, [state.theme.accent]);
+  }, [state.theme.accent, tenant]);
 
   if (!ready) return <Loading />;
   const t = state.theme;
-  const set = (patch: Partial<ListTheme>) => update((s) => ({ ...s, theme: { ...s.theme, ...patch } }));
+  const set = (patch: Partial<ListTheme>) => setTheme(patch);
 
   return (
     <>
@@ -66,10 +67,10 @@ export default function ThemePage() {
         </Card>
 
         <div className="grid grid-cols-2 gap-3">
-          <Link href="/carta" className={btnPrimary}>
+          <Link href={`/c/${tenant?.slug}`} className={btnPrimary}>
             Apri la carta
           </Link>
-          <Link href="/carta?stampa=1" className={btnSecondary}>
+          <Link href={`/c/${tenant?.slug}?stampa=1`} className={btnSecondary}>
             Scarica PDF
           </Link>
         </div>
@@ -85,8 +86,8 @@ export default function ThemePage() {
             </a>
           )}
           <p className="text-xs text-muted">
-            In questa versione di prova la carta si apre solo su questo dispositivo. Con il server attivo il QR punterà
-            all&apos;indirizzo pubblico del locale e non cambierà più.
+            Il QR punta all&apos;indirizzo pubblico del locale e non cambia quando aggiorni la carta. I clienti vedono
+            solo i prezzi pubblicati.
           </p>
         </Card>
       </main>

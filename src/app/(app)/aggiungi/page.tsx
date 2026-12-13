@@ -6,7 +6,6 @@ import { Card, PageHeader } from "@/components/ui";
 import { WineForm, type WineDraft } from "@/components/wine-form";
 import { parseFatturaPA } from "@/lib/fattura-xml";
 import { useStore } from "@/lib/store";
-import type { PendingItem } from "@/lib/types";
 
 const EMPTY: WineDraft = { producer: "", name: "", vintage: null, formatMl: 750, category: "Rossi", region: "", cost: 0 };
 
@@ -14,7 +13,8 @@ type Mode = "foto" | "fattura" | "manuale";
 
 export default function AddPage() {
   const router = useRouter();
-  const { addWine, update } = useStore();
+  const { addWine, importInvoice } = useStore();
+  const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<Mode>("foto");
   const [photo, setPhoto] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -26,20 +26,13 @@ export default function AddPage() {
         setMsg({ ok: false, text: "Per ora si leggono le fatture XML. PDF e DDT arrivano con l'AI." });
         return;
       }
-      const inv = parseFatturaPA(await file.text());
-      const items: PendingItem[] = inv.lines
-        .filter((l) => l.description && (l.unitPrice ?? 0) > 0)
-        .map((l, i) => ({
-          id: `x${Date.now()}${i}`,
-          source: "fattura_xml",
-          document: `Fattura n. ${inv.number} del ${inv.date} · ${inv.supplier}`,
-          rawText: `${l.description} — ${l.quantity ?? "?"} pz × ${l.unitPrice} €`,
-          proposed: { ...EMPTY, name: l.description, cost: l.unitPrice ?? 0, supplier: inv.supplier },
-          confidence: 0.5,
-          uncertain: ["producer", "name", "vintage"],
-        }));
-      update((s) => ({ ...s, pending: [...items, ...s.pending] }));
-      setMsg({ ok: true, text: `Lette ${items.length} righe dalla fattura n. ${inv.number}. Le trovi in "Da confermare".` });
+      const xml = await file.text();
+      const inv = parseFatturaPA(xml);
+      setBusy(true);
+      const res = await importInvoice(xml, inv);
+      setBusy(false);
+      if (res.duplicate) setMsg({ ok: false, text: `La fattura n. ${inv.number} era già stata caricata.` });
+      else setMsg({ ok: true, text: `Lette ${res.added} righe dalla fattura n. ${inv.number}. Le trovi in "Da confermare".` });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     }
@@ -99,7 +92,10 @@ export default function AddPage() {
               <WineForm
                 initial={EMPTY}
                 submitLabel="Aggiungi alla carta"
-                onSubmit={(d) => router.push(`/vini/${addWine({ ...d, byTheGlass: false, visible: true, override: null })}`)}
+                onSubmit={async (d) => {
+                  const id = await addWine({ ...d, byTheGlass: false, visible: true, override: null });
+                  if (id) router.push(`/vini/${id}`);
+                }}
               />
             )}
           </Card>
@@ -122,6 +118,7 @@ export default function AddPage() {
                 }}
               />
             </label>
+            {busy && <p className="text-center text-sm text-muted">Lettura della fattura…</p>}
             {msg && (
               <p className={`rounded-xl p-3 text-sm ${msg.ok ? "bg-green-50 text-green-900" : "bg-amber-50 text-amber-900"}`}>
                 {msg.text}{" "}
@@ -140,7 +137,10 @@ export default function AddPage() {
             <WineForm
               initial={EMPTY}
               submitLabel="Aggiungi alla carta"
-              onSubmit={(d) => router.push(`/vini/${addWine({ ...d, byTheGlass: false, visible: true, override: null })}`)}
+              onSubmit={async (d) => {
+                const id = await addWine({ ...d, byTheGlass: false, visible: true, override: null });
+                if (id) router.push(`/vini/${id}`);
+              }}
             />
           </Card>
         )}

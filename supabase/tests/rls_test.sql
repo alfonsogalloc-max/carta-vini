@@ -44,4 +44,15 @@ select cost from public.tenant_items;
 reset role;
 select count(*) = 1 as membri_a from public.memberships \gset
 \if :membri_a \else \echo 'ERRORE: membership estranea inserita' \q \endif
+-- upsert_catalog_item: deduplica nomi con maiuscole e spazi diversi
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select public.upsert_catalog_item('cantina  prova', 'Toscana', 'ROSSO prova', 2021::smallint, 750) = :'item' as dedup_ok \gset
+\if :dedup_ok \else \echo 'ERRORE: upsert_catalog_item ha creato un doppione' \q \endif
+select public.upsert_catalog_item('Cantina Prova', 'Toscana', 'Rosso Prova', 2022::smallint, 750) <> :'item' as annata_distinta \gset
+\if :annata_distinta \else \echo 'ERRORE: annate diverse non distinte' \q \endif
+reset role; set role anon;
+select public.slug_available('locale-a') = false as slug_ok \gset
+\if :slug_ok \else \echo 'ERRORE: slug_available' \q \endif
+reset role;
 \echo 'TUTTI I CONTROLLI RLS SUPERATI'

@@ -27,6 +27,10 @@ export type Wine = {
   byTheGlass: boolean;
   visible: boolean;
   override: Override | null;
+  /** Prezzo pubblicato nella carta (approvato), null se mai pubblicato */
+  publishedPrice?: number | null;
+  publishedGlassPrice?: number | null;
+  catalogItemId?: string;
 };
 
 export type PendingSource = "foto" | "parete" | "fattura_xml" | "fattura_pdf" | "ddt";
@@ -59,6 +63,8 @@ export type ListTheme = {
   font: "serif" | "sans";
   showGlass: boolean;
 };
+
+export type Tenant = { id: string; name: string; slug: string };
 
 export type AppState = {
   profile: PricingProfile;
