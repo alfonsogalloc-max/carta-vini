@@ -161,7 +161,7 @@ export default function PricingPage() {
         </Card>
 
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
-          Da confermare: moltiplicatore oltre 100 €, IVA inclusa o no nel moltiplicatore, arrotondamento e calice. I valori
+          Da confermare: IVA inclusa o no nel moltiplicatore, arrotondamento e calice. I valori
           attuali sono ipotesi modificabili.
         </p>
 

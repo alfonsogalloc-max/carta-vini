@@ -17,4 +17,4 @@ npm test        # test del motore di pricing
 - Carta pubblica su `/c/<indirizzo-del-locale>`: mostra solo i prezzi pubblicati.
 
 ## Ipotesi da confermare
-Moltiplicatore oltre 100 €, IVA inclusa nel moltiplicatore (ora sì), arrotondamento (ora 1 € per eccesso), calice (ora bottiglia ÷ 5).
+IVA inclusa nel moltiplicatore (ora sì), arrotondamento (ora 1 € per eccesso), calice (ora bottiglia ÷ 5).
