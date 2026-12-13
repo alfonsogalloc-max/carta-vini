@@ -6,11 +6,28 @@ import { useStore } from "@/lib/store";
 import { sb } from "@/lib/supabase";
 import { btnPrimary, Card, Field, inputCls, Loading } from "./ui";
 
+/** Errore restituito da Supabase nel link di accesso (es. link scaduto o già usato). */
+function linkError(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search.slice(1));
+  const code = params.get("error_code");
+  const desc = params.get("error_description");
+  if (!code && !desc && !params.get("error")) return null;
+  if (code === "otp_expired")
+    return "Il link di accesso è scaduto o è già stato usato. Chiedine uno nuovo e aprilo subito, dallo stesso browser.";
+  return "Accesso non riuscito: " + (desc ?? code ?? "errore sconosciuto") + ". Chiedi un nuovo link.";
+}
+
 function Login() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(linkError);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    // Toglie l'errore dall'indirizzo, così non ricompare ricaricando la pagina.
+    if (linkError()) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center p-6">
@@ -39,7 +56,12 @@ function Login() {
                 options: { emailRedirectTo: window.location.origin },
               });
               setBusy(false);
-              if (error) setErr(error.message);
+              if (error)
+                setErr(
+                  error.status === 429
+                    ? "Troppe richieste di accesso in poco tempo. Aspetta qualche minuto e riprova."
+                    : error.message,
+                );
               else setSent(true);
             }}
           >
