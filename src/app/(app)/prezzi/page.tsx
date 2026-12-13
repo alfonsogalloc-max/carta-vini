@@ -9,12 +9,12 @@ import { useStore } from "@/lib/store";
 const num = (v: number | null) => (v === null ? "" : String(v).replace(".", ","));
 
 export default function PricingPage() {
-  const { state, ready, update, reset } = useStore();
+  const { state, ready, setProfile } = useStore();
   const [sim, setSim] = useState("12,40");
   if (!ready) return <Loading />;
 
   const p = state.profile;
-  const set = (patch: Partial<PricingProfile>) => update((s) => ({ ...s, profile: { ...s.profile, ...patch } }));
+  const set = (patch: Partial<PricingProfile>) => setProfile(patch);
   const setBand = (i: number, patch: Partial<Band>) => set({ bands: p.bands.map((b, j) => (j === i ? { ...b, ...patch } : b)) });
   const errors = validateBands(p.bands);
   const simN = parseEuro(sim);
@@ -161,13 +161,13 @@ export default function PricingPage() {
         </Card>
 
         <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
-          Da confermare: moltiplicatore oltre 100 €, IVA inclusa o no nel moltiplicatore, arrotondamento e calice. I valori
+          Da confermare: IVA inclusa o no nel moltiplicatore, arrotondamento e calice. I valori
           attuali sono ipotesi modificabili.
         </p>
 
-        <button className={btnSecondary + " w-full text-sm"} onClick={reset}>
-          Ripristina dati di esempio
-        </button>
+        <p className="text-center text-xs text-muted">
+          Le modifiche si salvano da sole. I nuovi prezzi vanno in carta quando premi &quot;Pubblica prezzi&quot; nella Home.
+        </p>
       </main>
     </>
   );

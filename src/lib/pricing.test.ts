@@ -35,15 +35,21 @@ describe("tabella pilota, moltiplicatore sull'intero costo", () => {
 
   it("il prezzo non scende mai al crescere del costo (correttivo attivo)", () => {
     let prev = 0;
-    for (let c = 0.5; c <= 100; c = Math.round((c + 0.01) * 100) / 100) {
+    for (let c = 0.5; c <= 200; c = Math.round((c + 0.01) * 100) / 100) {
       const p = computePrice(exact, { cost: c }).price as number;
       expect(p).toBeGreaterThanOrEqual(prev);
       prev = p;
     }
   });
 
-  it("oltre 100 € senza moltiplicatore: nessun prezzo e avviso", () => {
-    const r = computePrice(exact, { cost: 120 });
+  it("oltre 100 €: × 1,6, mai sotto i 170 € della fascia precedente", () => {
+    expect(computePrice(exact, { cost: 100.01 }).price).toBe(170);
+    expect(computePrice(exact, { cost: 120 }).price).toBe(192);
+  });
+
+  it("fascia senza moltiplicatore: nessun prezzo e avviso", () => {
+    const p = { ...exact, bands: [...exact.bands.slice(0, -1), { upTo: null, multiplier: null }] };
+    const r = computePrice(p, { cost: 120 });
     expect(r.price).toBeNull();
     expect(r.warnings.length).toBeGreaterThan(0);
   });

@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Card, Loading, PageHeader, Tag } from "@/components/ui";
 import { computePrice } from "@/lib/pricing";
-import { useStore } from "@/lib/store";
+import { unpublished, useStore } from "@/lib/store";
 
 export default function Home() {
-  const { state, ready } = useStore();
+  const { state, ready, publishPrices, signOut, session } = useStore();
+  const [publishing, setPublishing] = useState(false);
   if (!ready) return <Loading />;
+  const toPublish = unpublished(state);
 
   const results = state.wines.map((w) => ({ w, r: computePrice(state.profile, { cost: w.cost, override: w.override }) }));
   const missing = results.filter((x) => x.r.price === null).length;
@@ -16,11 +19,49 @@ export default function Home() {
 
   return (
     <>
-      <PageHeader title={state.theme.venueName} />
+      <PageHeader
+        title={state.theme.venueName}
+        action={
+          <button onClick={signOut} className="text-sm text-muted">
+            Esci
+          </button>
+        }
+      />
       <main className="space-y-4 p-4">
-        <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
-          Versione di prova: i vini sono dati di esempio inventati e restano salvati solo in questo browser.
-        </p>
+        {toPublish.length > 0 && (
+          <Card className="space-y-3 border-wine/40">
+            <div>
+              <div className="font-semibold">{toPublish.length} prezzi da pubblicare</div>
+              <p className="text-sm text-muted">
+                Calcolati dalle regole ma non ancora in carta. I clienti vedono i prezzi solo dopo la pubblicazione.
+              </p>
+            </div>
+            <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
+              {toPublish.map(({ w, r }) => (
+                <li key={w.id} className="flex justify-between gap-2">
+                  <span className="truncate">
+                    {w.name} {w.vintage ?? "s.a."}
+                  </span>
+                  <span className="shrink-0 tabular-nums">
+                    {w.publishedPrice != null && <span className="text-muted line-through">{w.publishedPrice.toLocaleString("it-IT")} € </span>}
+                    <strong>{r.price?.toLocaleString("it-IT")} €</strong>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <button
+              className="w-full rounded-xl bg-wine py-3 font-semibold text-white disabled:opacity-50"
+              disabled={publishing}
+              onClick={async () => {
+                setPublishing(true);
+                await publishPrices();
+                setPublishing(false);
+              }}
+            >
+              {publishing ? "Pubblicazione…" : "Pubblica prezzi"}
+            </button>
+          </Card>
+        )}
 
         <div className="grid grid-cols-3 gap-3">
           <Link href="/aggiungi" className="rounded-2xl bg-wine p-4 text-white">
@@ -87,6 +128,7 @@ export default function Home() {
             Modifica le regole ›
           </Link>
         </Card>
+        <p className="text-center text-xs text-muted">Accesso come {session?.user.email}</p>
       </main>
     </>
   );

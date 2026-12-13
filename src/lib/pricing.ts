@@ -269,7 +269,7 @@ export function computePrice(profile: PricingProfile, input: PriceInput): PriceR
   };
 }
 
-/** Tabella fornita da Alfonso per il pilota (12/12/2026). Oltre 100 € da definire. */
+/** Tabella fornita da Alfonso per il pilota (12/12/2026; oltre 100 € × 1,6 dal 13/12/2026). */
 export const PILOT_BANDS: Band[] = [
   { upTo: 5, multiplier: 3.5 },
   { upTo: 10, multiplier: 3 },
@@ -280,7 +280,7 @@ export const PILOT_BANDS: Band[] = [
   { upTo: 50, multiplier: 2 },
   { upTo: 75, multiplier: 1.8 },
   { upTo: 100, multiplier: 1.7 },
-  { upTo: null, multiplier: null },
+  { upTo: null, multiplier: 1.6 },
 ];
 
 export const DEFAULT_PROFILE: PricingProfile = {
