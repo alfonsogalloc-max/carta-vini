@@ -10,14 +10,13 @@ import {
   profileFromJson,
   rowToPending,
   rowToWine,
-  sha256,
   TENANT_ITEM_SELECT,
   type TenantItemRow,
   themeFromJson,
   touchesIdentity,
   winePatchToRow,
 } from "./db";
-import type { Invoice } from "./fattura-xml";
+import { findMatch, type IncomingDocument } from "./incoming";
 import { computePrice, type PricingProfile } from "./pricing";
 import { SAMPLE_WINES } from "./sample-data";
 import { sb } from "./supabase";
@@ -40,7 +39,7 @@ type Store = {
   setTheme: (patch: Partial<ListTheme>) => void;
   updateWine: (id: string, patch: Partial<Wine>) => void;
   addWine: (wine: NewWine) => Promise<string | null>;
-  importInvoice: (xml: string, inv: Invoice) => Promise<{ added: number; duplicate: boolean }>;
+  importDocument: (doc: IncomingDocument) => Promise<{ added: number; duplicate: boolean }>;
   confirmPending: (item: PendingItem, edited: PendingItem["proposed"]) => void;
   discardPending: (id: string) => void;
   publishPrices: () => Promise<number>;
@@ -254,55 +253,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return saved.id;
       },
 
-      importInvoice: async (xml, inv) => {
+      importDocument: async (doc) => {
         if (!t) return { added: 0, duplicate: false };
         const db = sb();
-        const hash = await sha256(xml);
-        const { data: doc, error: e } = await db
+        const { data: saved, error: e } = await db
           .from("documents")
           .insert({
             tenant_id: t.id,
-            kind: "fattura_xml",
-            sha256: hash,
-            doc_number: inv.number || null,
-            doc_date: inv.date || null,
-            supplier: inv.supplier,
+            kind: doc.kind,
+            sha256: doc.hash,
+            doc_number: doc.number || null,
+            doc_date: /^\d{4}-\d{2}-\d{2}$/.test(doc.date ?? "") ? doc.date : null,
+            supplier: doc.supplier || null,
             created_by: session?.user.id,
           })
           .select("id")
           .single();
         if (e) {
           if (e.code === "23505") return { added: 0, duplicate: true };
-          setError(`Fattura non salvata: ${e.message}`);
+          setError(`Documento non salvato: ${e.message}`);
           return { added: 0, duplicate: false };
         }
-        const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-        const lines = inv.lines
-          .filter((l) => l.description && (l.unitPrice ?? 0) > 0)
-          .map((l) => {
-            // abbinamento semplice: nome del vino del locale contenuto nella descrizione
-            const match = stateRef.current.wines.find((w) => w.name.length > 3 && norm(l.description).includes(norm(w.name)));
-            return {
-              tenant_id: t.id,
-              document_id: doc.id,
-              raw_text: `${l.description} — ${l.quantity ?? "?"} pz × ${l.unitPrice} €`,
-              quantity: l.quantity,
-              unit_price: l.unitPrice,
-              proposed: {
-                producer: match?.producer ?? "",
-                name: match?.name ?? l.description,
-                vintage: match?.vintage ?? null,
-                formatMl: match?.formatMl ?? 750,
-                category: match?.category ?? "Rossi",
-                region: match?.region ?? "",
-                cost: l.unitPrice ?? 0,
-                supplier: inv.supplier,
-              },
-              confidence: match ? 0.7 : 0.5,
-              uncertain: match ? ["vintage"] : ["producer", "name", "vintage"],
-              match_tenant_item_id: match?.id ?? null,
-            };
-          });
+        const lines = doc.lines.map((l) => {
+          const match = findMatch(stateRef.current.wines, l.proposed);
+          return {
+            tenant_id: t.id,
+            document_id: saved.id,
+            raw_text: l.rawText,
+            quantity: l.quantity,
+            unit_price: l.unitPrice,
+            proposed: match
+              ? { ...l.proposed, category: match.category, region: l.proposed.region || match.region }
+              : l.proposed,
+            confidence: l.confidence,
+            uncertain: l.uncertain,
+            match_tenant_item_id: match?.id ?? null,
+          };
+        });
         if (!lines.length) return { added: 0, duplicate: false };
         const rows = await write<DocLineRow[]>(
           () => db.from("document_lines").insert(lines).select(DOC_LINE_SELECT),

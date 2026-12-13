@@ -18,3 +18,10 @@ npm test        # test del motore di pricing
 
 ## Ipotesi da confermare
 IVA inclusa nel moltiplicatore (ora sì), arrotondamento (ora 1 € per eccesso), calice (ora bottiglia ÷ 5).
+
+## Lettura AI (foto, fatture PDF, DDT)
+L'endpoint `src/app/api/estrai/route.ts` legge foto e PDF con Claude e restituisce righe da confermare.
+Su Vercel → Settings → Environment Variables:
+- `ANTHROPIC_API_KEY` (obbligatoria, dalla Console Anthropic: console.anthropic.com → API Keys). Solo lato server.
+- `ANTHROPIC_MODEL` (facoltativa, predefinito `claude-opus-5-5`; `claude-haiku-5-5` costa molto meno, da provare sui documenti reali).
+Le fatture elettroniche XML non usano l'AI.
